@@ -1,3 +1,15 @@
+import {
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  statSync,
+  WriteStream,
+} from "node:fs";
+import { relative, join as joinPaths } from "node:path";
+import { exit } from "node:process";
+import { randomBytes } from "node:crypto";
+import { repoDir } from "./constants";
+
 // Logging levels where their corresponding integer values represent the increasing levels of fatality.
 const enum LogLevel {
   Trace,
@@ -17,14 +29,58 @@ const logLevelStrings: Record<LogLevel, string> = {
   [LogLevel.Fatal]: "FATAL",
 };
 
+let logFileStream: WriteStream | undefined;
+
+/**
+ * Called to set up the logfile. Noop if logfile was already set up.
+ * May be called from init, otherwise will be called on the first log.
+ * TODO make setup call this
+ *
+ * SIDE EFFECT: sets logFileStream if not set already.
+ */
+export function setupLogFile(): void {
+  if (logFileStream !== undefined) return;
+
+  const logDir = joinPaths(repoDir, "logs");
+
+  let logFilePath: string;
+  do {
+    const hash = randomBytes(3).toString("hex");
+    logFilePath = joinPaths(logDir, `${hash}.log`);
+  } while (existsSync(logFilePath));
+
+  // createWriteStream won't make the log dir for us
+  if (!existsSync(logDir) || !statSync(logDir).isDirectory()) {
+    mkdirSync(logDir);
+  }
+
+  logFileStream = createWriteStream(logFilePath);
+
+  console.log(`Log file is at ${relative(repoDir, logFilePath)}`);
+}
+
+function writeToLogFile(msg: string): void {
+  if (logFileStream === undefined) {
+    setupLogFile();
+  }
+  if (logFileStream === undefined) {
+    // Something terrible happened, how are we still running?
+    console.error("Logfile writing hit an unrecoverable exception");
+    exit(1);
+  }
+
+  // TODO technically this is bad practice, check to see if the stream hit high water
+  logFileStream.write(msg);
+}
+
 const minLoggingLevel: LogLevel = LogLevel.Trace;
 
 function logMessage(level: LogLevel, msg: string): void {
-  if (level < minLoggingLevel) return;
-
   const timestamp = new Date().toISOString();
+  const formattedMessage = `[${timestamp}] [${logLevelStrings[level]}]: ${msg}`;
 
-  console.log(`[${timestamp}] [${logLevelStrings[level]}]: ${msg}`);
+  writeToLogFile(formattedMessage);
+  if (level >= minLoggingLevel) console.log(formattedMessage);
 }
 
 export const trace = logMessage.bind(null, LogLevel.Trace);

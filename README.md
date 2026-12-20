@@ -28,15 +28,18 @@ For the last few years I've been really busy with finishing high school and star
 
 ## Current status
 
-As a bit of a life lesson to any young programmer out there that's somehow read this far, don't let your life just be coding. I guess all of y'all use Cursor now though, so maybe I'll revise that. Don't let your life just be coding, but please actually know how to code. That said, my life is far from just coding. I'm currently working on another very large project for my internship, and once that's done it'll be time to go back to classes.
+As a bit of a life lesson to any young programmer out there that's somehow read this far, don't let your life just be coding. I guess all of y'all vibe code everything now though, so maybe I'll revise that. Don't let your life just be coding, but please actually know how to code. That said, my life is far from just coding. As much as I'd like to get this done, it's on the backburner to several other projects that I admittedly think are much cooler.
 
-So no guarentees on when this is going to be done. I'll try and keep this section updated (within reason) as things happen, but right now I'm really just brainstorming out how this project will actually work.
+So no guarentees on when this is going to be done. I'll try and keep this section updated (within reason) as things happen. Right now I'm working on whiteboarding out the internal data structures. Hopefully I get it right so I don't have to fight myself to actually get the work done.
 
 ### Upstream todos
 
-- [ ] Figure out how to uniformly reference other parts of the larger namespace (e.x. `chrome.events.Event` or `events.Event`?)
 - [ ] Move `SetRequired` into notifications and `SetPartial` into webRequest
-- [x] Outdated ref into filesystem, `DirectoryEntry` -> `FileSystemDirectoryEntry` (#75770, thanks Erwan!)
+  - This PR is in my backlog
+- [x] Outdated ref into filesystem, `DirectoryEntry` -> `FileSystemDirectoryEntry`
+  - #75770, thanks Erwan!
+- [x] Figure out how to uniformly reference other parts of the larger namespace (e.x. `chrome.events.Event` or `events.Event`?)
+  - The current plan is to use fully qualified names (e.x. `chrome.events.Event` for clarity) unless its in the same module (e.x. something else in chrome.tabs can refer to `Tab` directly)
 
 ## Repo layout
 
