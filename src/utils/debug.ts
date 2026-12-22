@@ -5,8 +5,8 @@ import {
   statSync,
   WriteStream,
 } from "node:fs";
-import { relative, join as joinPaths } from "node:path";
-import { exit } from "node:process";
+import { relative as pathRelative, join as pathJoin } from "node:path";
+import { exit as processExit } from "node:process";
 import { randomBytes } from "node:crypto";
 import { repoDir } from "./constants";
 
@@ -34,19 +34,22 @@ let logFileStream: WriteStream | undefined;
 /**
  * Called to set up the logfile. Noop if logfile was already set up.
  * May be called from init, otherwise will be called on the first log.
- * TODO make setup call this
+ * Prints the place of the log file.
  *
  * SIDE EFFECT: sets logFileStream if not set already.
  */
 export function setupLogFile(): void {
-  if (logFileStream !== undefined) return;
+  if (logFileStream !== undefined) {
+    warn("setupLogFile called with already set up logfile");
+    return;
+  }
 
-  const logDir = joinPaths(repoDir, "logs");
+  const logDir = pathJoin(repoDir, "logs");
 
   let logFilePath: string;
   do {
     const hash = randomBytes(3).toString("hex");
-    logFilePath = joinPaths(logDir, `${hash}.log`);
+    logFilePath = pathJoin(logDir, `${hash}.log`);
   } while (existsSync(logFilePath));
 
   // createWriteStream won't make the log dir for us
@@ -56,7 +59,7 @@ export function setupLogFile(): void {
 
   logFileStream = createWriteStream(logFilePath);
 
-  console.log(`Log file is at ${relative(repoDir, logFilePath)}`);
+  console.log(`Log file is at ${pathRelative(repoDir, logFilePath)}`);
 }
 
 function writeToLogFile(msg: string): void {
@@ -66,7 +69,7 @@ function writeToLogFile(msg: string): void {
   if (logFileStream === undefined) {
     // Something terrible happened, how are we still running?
     console.error("Logfile writing hit an unrecoverable exception");
-    exit(1);
+    processExit(1);
   }
 
   // TODO technically this is bad practice, check to see if the stream hit high water

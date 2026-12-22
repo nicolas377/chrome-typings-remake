@@ -1,6 +1,6 @@
 import { fileURLToPath } from "url";
-import { join as joinPaths } from "node:path";
+import { join as pathJoin } from "node:path";
 
 const __filename = fileURLToPath(import.meta.url);
 // Top level of the repo (where README.md is)
-export const repoDir = joinPaths(__filename, "..", "..", "..");
+export const repoDir = pathJoin(__filename, "..", "..", "..");

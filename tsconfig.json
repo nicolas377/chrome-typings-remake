@@ -9,13 +9,13 @@
 
     // Typecheck settings
     "strict": true,
-    "useUnknownInCatchVariables": true,
     "exactOptionalPropertyTypes": true,
+    "noFallthroughCasesInSwitch": true,
     "noUncheckedIndexedAccess": true,
     "noPropertyAccessFromIndexSignature": true,
     "stableTypeOrdering": true,
 
     "types": ["node"]
   },
-  "exclude": ["old.d.ts"]
+  "exclude": ["old/", "old.d.ts"]
 }

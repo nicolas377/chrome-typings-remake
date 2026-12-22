@@ -1,1 +1,110 @@
-I'm still brainstorming this out. More details to come.
+## Overview
+
+This project pretty heavily utilizes `ts-morph` to actually get down into the dirt of the compiler APIs, which will give me all sorts of control to do what I need to do.
+
+Here's the overview of what I'm thinking the project will look like.
+
+```mermaid
+---
+config:
+  layout: elk
+---
+flowchart LR;
+    in[(In)]
+    ir1(IR1)
+    ir2(IR2)
+    out[(Out)]
+
+    in-- parse -->ir1
+    ir1-- compile -->ir2
+    ir2-- emit -->out
+    ir1-- transform -->ir1
+    ir2-- transform -->ir2
+```
+
+### Parsing input to IR1
+
+IR1 is just a layout of the namespaces in the monofile. I'm thinking I'll just have it be an array of those namespaces, but it might change to an object if there's some metadata I end up needing to store next to it.
+
+I want to grab the ModuleDeclaration node since that should grab the comments next to it as well. I'm guessing IR1 will end up looking somewhat like this:
+
+```ts
+type Ir1 = Ir1Node[];
+
+interface Ir1Node {
+  name: NamespaceName; // see ir1.ts for that definition
+  node: ModuleDeclaration;
+}
+
+interface NamespaceName {
+  fullyQualifiedName: string;
+  lightlyQualifiedName: string;
+  namespaceParts: string[];
+}
+```
+
+The NamespaceName interface there is decently self-explanatory. I made it because the more information, the better honestly. I also think it'll come it pretty handy during the semantic qualification pass. So, for my purposes:
+
+- The fully qualified name of a namespace is what code outside the library would refer to it as. E.x. code might call into `chrome.devtools.network.getHAR()`, but the fully qualified name of the namespace it sits in is `chrome.devtools.network`
+- The lightly qualified name (naming things is hard, ok?) strips `chrome` off the front with its delimiter, so now it'd be `devtools.network`.
+- The namespace parts array is a nicer way to look at the lightly qualified name by breaking it up into parts (so `"devtools.network"` is now `["devtools", "network"]`)
+
+#### So how do we actually parse the monofile into IR1?
+
+I'm not too sure right now. Obviously it'll involve some kind of iteration over the AST. I'll have to check myself but I think all the namespaces sit at the first level inside the chrome namespace, which would make finding them all pretty easy.
+
+### Transforms round 1
+
+Transforms on the IRs are an especially important part of this program, and the extra cool part about using this method of mucking about with the IR is that transforms are plug-and-play. That is, if I don't want a particular transformer on a run, I can just comment out one function call and it won't run.
+
+I haven't fully decided how these will be built yet.
+
+Things that will happen in transform passes on IR1:
+
+- Semantic qualification
+  - This will probably be its own section eventually but the idea is that I'll try to get all the references inside the types to look the same.
+  - Currently there's some inconsistency, so I'm thinking I'll have two rules
+    1. Any references within chrome types but outside the current namespace should refer to the fully qualified name.
+    2. Anything inside the same namespace can refer to the name directly. (e.x. something inside `chrome.tabs` can refer to Tab)
+  - I don't think there will be any ambiguity, but if there is then we should log a warning.
+
+> Note: Transforms here will technically edit the original monofile, so the emitter will need to take care to not actually save those to disk.
+
+### Compile to IR2
+
+I'm still very undecided here.
+
+I do know that IR2 will essentially be like the final files (with one namespace to a file). How that gets represented in the IR I'm not too sure. It depends on what the right compiler node for the job is.
+
+### Transforms round 2
+
+Not sure exactly what to do here but generally clean up around the file.
+
+- Resolve dependencies between files?
+- Create the index.d.ts referencing all the other files (last step)
+
+### Emit out
+
+So the end goal of this is to have one namespace per file. E.x. chrome.devtools.network is in this file:
+
+`devtools/network.d.ts`
+
+```ts
+declare namespace chrome.devtools.network {
+  // ...
+}
+```
+
+> There's two ways I could go about this. Either I could import this in devtools.d.ts, or directly in the index.d.ts.
+
+And then at the top level:
+
+`index.d.ts`
+
+```ts
+// ...
+/// <reference path="./devtools/network.d.ts">
+// ...
+```
+
+When we call the emitter, IR2 is fully baked and ready to go. We shouldn't have to touch the actual internals of the nodes in the emitter, just save them as files. The transforms on IR2 took care of all that for us.

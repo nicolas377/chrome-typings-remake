@@ -35,7 +35,9 @@ So no guarentees on when this is going to be done. I'll try and keep this sectio
 ### Upstream todos
 
 - [ ] Move `SetRequired` into notifications and `SetPartial` into webRequest
-  - This PR is in my backlog
+  - I'll probably PR this in once I have a decent foothold here (or when I'm bored)
+- [ ] What to do with `chrome-cast` and `har-format`?
+  - I'll likely just keep them around in a legacy/ folder since they're not tested IIRC
 - [x] Outdated ref into filesystem, `DirectoryEntry` -> `FileSystemDirectoryEntry`
   - #75770, thanks Erwan!
 - [x] Figure out how to uniformly reference other parts of the larger namespace (e.x. `chrome.events.Event` or `events.Event`?)
