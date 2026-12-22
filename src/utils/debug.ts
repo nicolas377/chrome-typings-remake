@@ -3,7 +3,7 @@ import {
   existsSync,
   mkdirSync,
   statSync,
-  WriteStream,
+  type WriteStream,
 } from "node:fs";
 import { relative as pathRelative, join as pathJoin } from "node:path";
 import { exit as processExit } from "node:process";
@@ -29,6 +29,7 @@ const logLevelStrings: Record<LogLevel, string> = {
   [LogLevel.Fatal]: "FATAL",
 };
 
+const minLoggingLevel: LogLevel = LogLevel.Trace;
 let logFileStream: WriteStream | undefined;
 
 /**
@@ -76,13 +77,11 @@ function writeToLogFile(msg: string): void {
   logFileStream.write(msg);
 }
 
-const minLoggingLevel: LogLevel = LogLevel.Trace;
-
 function logMessage(level: LogLevel, msg: string): void {
   const timestamp = new Date().toISOString();
   const formattedMessage = `[${timestamp}] [${logLevelStrings[level]}]: ${msg}`;
 
-  writeToLogFile(formattedMessage);
+  writeToLogFile(formattedMessage + "\n");
   if (level >= minLoggingLevel) console.log(formattedMessage);
 }
 

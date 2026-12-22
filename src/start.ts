@@ -1,33 +1,51 @@
 // This file is the entrypoint of the program. It will be run with tsx.
 import {
   Project as MorphProject,
-  SourceFile as MorphSourceFile,
-  TypeChecker as MorphTypeChecker,
+  type SourceFile as MorphSourceFile,
+  type TypeChecker as MorphTypeChecker,
 } from "ts-morph";
-import { setupLogFile } from "./utils/debug";
-import { Ir1 } from "./ir1";
-import { Ir2 } from "./ir2";
+import { fatal, info, setupLogFile } from "./utils/debug";
 import { emitFromIr2 } from "./emitter";
 import { parseToIr1 } from "./parser";
 import { compileToIr2 } from "./compiler";
+import { monoFilePath } from "./utils/constants";
 
-function start() {
+function start(): void {
   setupLogFile();
   const morphProject = new MorphProject();
   const typeChecker: MorphTypeChecker = morphProject.getTypeChecker(); // sitting around in case I need it
-  const monoFileSource: MorphSourceFile = getMonoFileSourceFile(morphProject);
 
-  const ir1: Ir1 = parseToIr1(monoFileSource);
+  const monoFileSource: MorphSourceFile | undefined =
+    morphProject.addSourceFileAtPathIfExists(monoFilePath);
+  if (!monoFileSource) {
+    fatal(`Could not find monofile at ${monoFilePath}`);
+    return;
+  }
+
+  info("Setup successful, starting main logic");
+  const ir1 = parseToIr1(monoFileSource);
+  if (!ir1) {
+    fatal("Parse failed, check the logs for more details");
+    return;
+  }
   // Run transforms on ir1
 
-  const ir2: Ir2 = compileToIr2(ir1);
+  const ir2 = compileToIr2(ir1);
+  if (!ir2) {
+    fatal("Compile failed, check the logs for more details");
+    return;
+  }
   // Run transforms on ir2
 
-  emitFromIr2(ir2);
+  const emitSuccessful = emitFromIr2(ir2);
+  if (!emitSuccessful) {
+    fatal("Emit failed, check the logs for more details");
+  }
 }
 
-function getMonoFileSourceFile(morphProject: MorphProject): MorphSourceFile {
-  morphProject.addSourceFileAtPathIfExists();
+try {
+  start();
+} catch (err) {
+  fatal("Uncaught error: " + String(err));
+  throw err; // Preserves original stack trace
 }
-
-start();
