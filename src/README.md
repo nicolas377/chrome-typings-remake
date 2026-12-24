@@ -2,6 +2,8 @@
 
 This project pretty heavily utilizes `ts-morph` to actually get down into the dirt of the compiler APIs, which will give me all sorts of control to do what I need to do.
 
+I'm really not sure what to do with the legacy files. I'll probably just stuff them in a legacy directory manually.
+
 Here's the overview of what I'm thinking the project will look like.
 
 ```mermaid
@@ -20,6 +22,21 @@ flowchart LR;
     ir2-- emit -->out
     ir1-- transform -->ir1
     ir2-- transform -->ir2
+```
+
+### Source files
+
+```text
+├── start.ts      # Entrypoint for the program. Controls from a high level.
+├── parser.ts     # The parse step to IR1.
+├── compiler.ts   # The compile step from IR1 to IR2.
+├── emitter.ts    # The emit step from IR2.
+├── transforms.ts # Logic for running transforms.
+├── ir.d.ts       # Type defs of IRs & their respective transformers
+├── transformers  # Implementations of transforms on both IRs
+├── utils         # Any useful utility types/functions/constants.
+│   └── debug.ts  # Logging functions that print to console & logfile.
+└── README.md     # This file.
 ```
 
 ### Parsing input to IR1
@@ -57,7 +74,9 @@ I'm not too sure right now. Obviously it'll involve some kind of iteration over 
 
 Transforms on the IRs are an especially important part of this program, and the extra cool part about using this method of mucking about with the IR is that transforms are plug-and-play. That is, if I don't want a particular transformer on a run, I can just comment out one function call and it won't run.
 
-I haven't fully decided how these will be built yet.
+The shape of a transform function is declared with the IR it operated on in ir.d.ts. An Ir1Transformer takes in the IR and the TypeChecker from the project to do its operations. The TypeChecker comes in a context object wrapper. I did that in case I need to pass more context to certain transformers in the future.
+
+Transformers are expected to side effect the IR as their output. As such, they do not have a return value, and so if they fail, they're expected to log an error and exit early. The program will move on, so there is a risk that a failed transformer will leave the IR in a state that will cause other parts of the program to break.
 
 Things that will happen in transform passes on IR1:
 
@@ -67,16 +86,23 @@ Things that will happen in transform passes on IR1:
     1. Any references within chrome types but outside the current namespace should refer to the fully qualified name.
     2. Anything inside the same namespace can refer to the name directly. (e.x. something inside `chrome.tabs` can refer to Tab)
   - I don't think there will be any ambiguity, but if there is then we should log a warning.
+- Dependency analysis
+  - Note down in each namespace's representation which other namespaces it refers to
+  - Will be much easier here than after compilation
 
-> Note: Transforms here will technically edit the original monofile, so the emitter will need to take care to not actually save those to disk.
+> Note: Transforms here that touch nodes will technically edit the original monofile, so the emitter will need to take care to not actually save those to disk.
 
 ### Compile to IR2
+
+<!-- TODO figure this out -->
 
 I'm still very undecided here.
 
 I do know that IR2 will essentially be like the final files (with one namespace to a file). How that gets represented in the IR I'm not too sure. It depends on what the right compiler node for the job is.
 
 ### Transforms round 2
+
+Transformers here will behave very similar as they did as the IR1 transformers. The type is `Ir2Transformer`, and as with IR1 transforms, they take a reference to IR2 that they're expected to side effect, as well as some extra context (including the type checker).
 
 Not sure exactly what to do here but generally clean up around the file.
 
@@ -94,6 +120,8 @@ declare namespace chrome.devtools.network {
   // ...
 }
 ```
+
+<!-- TODO figure this out -->
 
 > There's two ways I could go about this. Either I could import this in devtools.d.ts, or directly in the index.d.ts.
 

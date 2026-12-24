@@ -45,6 +45,8 @@ So no guarentees on when this is going to be done. I'll try and keep this sectio
 
 ## Repo layout
 
+<!-- FIXME -->
+
 ```text
 ├── src
 │   ├── README.md      # Contains more details about the implementation and its layout.
@@ -55,7 +57,7 @@ So no guarentees on when this is going to be done. I'll try and keep this sectio
 ├── package-lock.json  # NPM-style package-lock.json
 ├── package.json       # NPM-style package.json
 ├── LICENSE            # This project is under the MIT license.
-└── README.md          # This file
+└── README.md          # This file.
 ```
 
 ## Credits

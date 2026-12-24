@@ -4,7 +4,7 @@ import {
   type ModuleDeclaration,
   type ModuleBlock,
 } from "ts-morph";
-import type { Ir1, Ir1MonofileNamespace, NamespaceName } from "./ir1";
+import type { Ir1, Ir1MonofileNamespace, NamespaceName } from "./ir";
 import { debug, error, info, warn } from "./utils/debug";
 
 export function parseToIr1(
@@ -32,9 +32,7 @@ export function parseToIr1(
     }
   });
 
-  info(
-    `Done looping through child nodes, made ${irList.length} namespaces in IR1`,
-  );
+  info(`Done creating IR1, made ${irList.length} namespaces`);
 
   return irList;
 }
@@ -58,16 +56,20 @@ function buildIrNamespaceNodeFromSource(
     return undefined;
   }
 
+  const leadingCommentLines = sourceNode
+    .getLeadingCommentRanges()
+    .map((range) => range.getText());
+  const trailingCommentLines = sourceNode
+    .getTrailingCommentRanges()
+    .map((range) => range.getText());
+
   return {
     name: nameStruct,
     bodyNode: bodyNode,
     declarationNode: sourceNode,
-    leadingCommentLines: sourceNode
-      .getLeadingCommentRanges()
-      .map((range) => range.getText()),
-    trailingCommentLines: sourceNode
-      .getTrailingCommentRanges()
-      .map((range) => range.getText()),
+    leadingCommentLines,
+    trailingCommentLines,
+    dependsOn: [], // Filled during tranforms
   };
 }
 
@@ -120,7 +122,7 @@ function findNamespaceBlock(
     return bodyNode;
   } else {
     info(
-      "Expected to find a ModuleBlock here in a trivial namespace at the top but didn't",
+      "Expected to find a ModuleBlock here in a trivial namespace but didn't",
     );
     return undefined;
   }
@@ -162,19 +164,4 @@ function buildNamespaceNameStructFromLightlyQualifiedName(
     lightlyQualifiedName,
     namespaceParts: lightlyQualifiedName.split("."),
   };
-}
-
-// For debug purposes only. Should not be used in the final project!
-function printAst(node: Node, indent = 0): void {
-  const pad = "  ".repeat(indent);
-  const kind = node.getKindName();
-  // Trim single-line text previews so large blocks don't clutter output
-  const text = node.getText().replace(/\s+/g, " ").slice(0, 40);
-
-  console.log(`${pad}${kind} (${text})`);
-
-  // Use forEachChild for semantic AST nodes, or getChildren() to include tokens/punctuation
-  node.forEachChild((child) => {
-    printAst(child, indent + 1);
-  });
 }

@@ -63,6 +63,17 @@ export function setupLogFile(): void {
   console.log(`Log file is at ${pathRelative(repoDir, logFilePath)}`);
 }
 
+/**
+ * Only called when we hit an exception and the process will die immediately.
+ * Destructively saves the logfile.
+ */
+export function destructivelySaveLogFile(): Promise<void> {
+  return new Promise((resolve) => {
+    if (logFileStream) logFileStream.end(resolve);
+    else resolve();
+  });
+}
+
 function writeToLogFile(msg: string): void {
   if (logFileStream === undefined) {
     setupLogFile();

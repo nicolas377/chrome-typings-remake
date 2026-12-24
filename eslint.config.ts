@@ -36,6 +36,7 @@ export default defineConfig([
       },
     },
     rules: {
+      "prefer-const": ["error", { destructuring: "all" }],
       // This kinda sucks but it doesn't play nicely with compiler types
       "@typescript-eslint/no-unsafe-class-instance-assignment": "off",
       "@typescript-eslint/no-unused-vars": "warn",
