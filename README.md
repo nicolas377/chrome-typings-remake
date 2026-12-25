@@ -53,9 +53,9 @@ So no guarentees on when this is going to be done. I'll try and keep this sectio
 │   └── start.ts       # The entrypoint of the script.
 ├── old.d.ts           # Monofile-style chrome defs. Gitignored.
 ├── eslint.config.ts   # Global eslint configuration.
-├── tsconfig.json      # Global tsc configuration
-├── package-lock.json  # NPM-style package-lock.json
-├── package.json       # NPM-style package.json
+├── tsconfig.json      # Global tsc configuration.
+├── package-lock.json  # NPM-style package-lock.json.
+├── package.json       # NPM-style package.json.
 ├── LICENSE            # This project is under the MIT license.
 └── README.md          # This file.
 ```

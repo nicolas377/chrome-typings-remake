@@ -44,8 +44,9 @@ export function getNewFilePath(namespaceName: NamespaceName): string {
 }
 
 function emitFile(file: Ir2File): boolean {
-  // TODO eventually mess with the formatting here
+  // TODO bring in dprint or prettier?
   try {
+    file.sourceFile.formatText();
     file.sourceFile.saveSync();
   } catch (err) {
     error(`Error saving ${file.name.fullyQualifiedName}` + String(err));

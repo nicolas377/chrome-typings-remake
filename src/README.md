@@ -32,7 +32,7 @@ flowchart LR;
 ├── compiler.ts   # The compile step from IR1 to IR2.
 ├── emitter.ts    # The emit step from IR2.
 ├── transforms.ts # Logic for running transforms.
-├── ir.d.ts       # Type defs of IRs & their respective transformers
+├── ir.d.ts       # Type defs of IRs & their respective transformers.
 ├── transformers  # Implementations of transforms on both IRs
 ├── utils         # Any useful utility types/functions/constants.
 │   └── debug.ts  # Logging functions that print to console & logfile.

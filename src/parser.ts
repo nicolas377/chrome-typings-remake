@@ -5,7 +5,7 @@ import {
   type ModuleBlock,
 } from "ts-morph";
 import type { Ir1, Ir1MonofileNamespace, NamespaceName } from "./ir";
-import { debug, error, info, warn } from "./utils/debug";
+import { debug, error, info, trace, warn } from "./utils/debug";
 
 export function parseToIr1(
   monofileSourceFile: MorphSourceFile,
@@ -25,7 +25,7 @@ export function parseToIr1(
     const namespaceNode: Ir1MonofileNamespace | undefined =
       buildIrNamespaceNodeFromSource(node);
     if (namespaceNode) {
-      debug(
+      trace(
         `Created IR namespace node for ${namespaceNode.name.fullyQualifiedName}`,
       );
       irList.push(namespaceNode);

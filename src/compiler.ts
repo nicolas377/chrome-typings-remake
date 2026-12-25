@@ -6,7 +6,7 @@ import type {
   Ir2Dependency,
   Ir2File,
 } from "./ir";
-import { debug, info } from "./utils/debug";
+import { debug, info, trace } from "./utils/debug";
 import { getNewFilePath } from "./emitter";
 import { relative as pathRelative } from "node:path";
 import { outDirPath } from "./utils/constants";
@@ -35,7 +35,7 @@ function compileIndividualNamespace(
   namespace: Ir1MonofileNamespace,
   { project, typeChecker }: { project: Project; typeChecker: TypeChecker },
 ): Ir2File | undefined {
-  const outFileLocation = getNewFilePath(namespace.name); // TODO implement this
+  const outFileLocation = getNewFilePath(namespace.name);
 
   // We'll just create it empty for right now
   const newSourceFile = project.createSourceFile(outFileLocation, "");
@@ -47,11 +47,10 @@ function compileIndividualNamespace(
     fulfilled: false,
   }));
 
-  debug(
+  trace(
     `Compiled ${namespace.name.fullyQualifiedName} to go to ${pathRelative(outDirPath, outFileLocation)}`,
   );
 
-  // TODO stress test the entire thing
   return {
     name: namespace.name,
     sourceFile: newSourceFile,
