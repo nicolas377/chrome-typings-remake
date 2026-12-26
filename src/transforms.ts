@@ -5,11 +5,17 @@ import type {
   Ir2,
   Ir2Transformer,
 } from "./ir";
+import dependencyAnalyzer from "./transformers/dependencyAnalyzer";
+import dependencyFulfiller from "./transformers/dependencyFulfiller";
+import referenceNormalizer from "./transformers/referenceNormalizer";
 import { info } from "./utils/debug";
 
 // Will be run in order in the array
-const ir1Transforms: Ir1Transformer[] = [];
-const ir2Transforms: Ir2Transformer[] = [];
+const ir1Transforms: Ir1Transformer[] = [
+  dependencyAnalyzer,
+  referenceNormalizer,
+];
+const ir2Transforms: Ir2Transformer[] = [dependencyFulfiller]; // TODO debugger namespace special handling?
 
 // Transforms will side effect the IR, so we're taking advantage of the fact that JS
 // passes non-primitive types by reference (it's technically more complicated but it

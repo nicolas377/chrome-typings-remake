@@ -1,9 +1,4 @@
-import type {
-  ModuleDeclaration,
-  ModuleBlock,
-  TypeChecker,
-  SourceFile,
-} from "ts-morph";
+import type { ModuleDeclaration, ModuleBlock, SourceFile } from "ts-morph";
 
 export interface NamespaceName {
   /** chrome.x.y */
@@ -16,7 +11,13 @@ export interface NamespaceName {
 
 // ***IR1***
 
-export type Ir1 = Ir1MonofileNamespace[];
+export interface Ir1 {
+  namespaceList: Ir1MonofileNamespace[];
+  namespaceByLightlyQualifiedName: Record<
+    NamespaceName["lightlyQualifiedName"],
+    Ir1MonofileNamespace
+  >;
+}
 
 export interface Ir1MonofileNamespace {
   name: NamespaceName;
@@ -31,14 +32,16 @@ export interface Ir1MonofileNamespace {
 // Transforms
 export type Ir1Transformer = (ir: Ir1, context: Ir1TransformerContext) => void;
 
-export interface Ir1TransformerContext {
-  typeChecker: TypeChecker;
-}
+export type Ir1TransformerContext = Record<PropertyKey, never>;
 
 // ***IR2***
 
 export interface Ir2 {
   fileList: Ir2File[];
+  filesByLightlyQualifiedName: Record<
+    NamespaceName["lightlyQualifiedName"],
+    Ir2File
+  >;
 }
 
 export interface Ir2File {
@@ -56,6 +59,4 @@ export interface Ir2Dependency {
 // Transformer types
 export type Ir2Transformer = (ir: Ir2, context: Ir2TransformerContext) => void;
 
-export interface Ir2TransformerContext {
-  typeChecker: TypeChecker;
-}
+export type Ir2TransformerContext = Record<PropertyKey, never>;

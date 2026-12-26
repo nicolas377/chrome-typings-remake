@@ -1,5 +1,5 @@
 // This file is the entrypoint of the program. It will be run with tsx.
-import { Project, type SourceFile, type TypeChecker } from "ts-morph";
+import { Project, type SourceFile } from "ts-morph";
 import {
   debug,
   destructivelySaveLogFile,
@@ -17,7 +17,6 @@ import { mkdirSync, rmSync } from "node:fs";
 function start(): void {
   setupLogFile();
   const project = new Project();
-  const typeChecker: TypeChecker = project.getTypeChecker();
 
   // Remove (and create again) the out directory
   rmSync(outDirPath, { recursive: true, force: true });
@@ -39,15 +38,15 @@ function start(): void {
     return;
   }
 
-  runIr1Transforms(ir1, { typeChecker });
+  runIr1Transforms(ir1, {});
 
-  const ir2 = compileToIr2(ir1, { project, typeChecker });
+  const ir2 = compileToIr2(ir1, project);
   if (!ir2) {
     fatal("Compile failed, check the logs for more details");
     return;
   }
 
-  runIr2Transforms(ir2, { typeChecker });
+  runIr2Transforms(ir2, {});
 
   const emitSuccessful = emitFromIr2(ir2);
   if (!emitSuccessful) {

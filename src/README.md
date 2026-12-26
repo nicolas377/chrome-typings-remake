@@ -60,7 +60,7 @@ interface NamespaceName {
 }
 ```
 
-The NamespaceName interface there is decently self-explanatory. I made it because the more information, the better honestly. I also think it'll come it pretty handy during the semantic qualification pass. So, for my purposes:
+The NamespaceName interface there is decently self-explanatory. I made it because the more information, the better honestly. I also think it'll come it pretty handy during the reference normalization pass. So, for my purposes:
 
 - The fully qualified name of a namespace is what code outside the library would refer to it as. E.x. code might call into `chrome.devtools.network.getHAR()`, but the fully qualified name of the namespace it sits in is `chrome.devtools.network`
 - The lightly qualified name (naming things is hard, ok?) strips `chrome` off the front with its delimiter, so now it'd be `devtools.network`.
@@ -74,13 +74,15 @@ I'm not too sure right now. Obviously it'll involve some kind of iteration over 
 
 Transforms on the IRs are an especially important part of this program, and the extra cool part about using this method of mucking about with the IR is that transforms are plug-and-play. That is, if I don't want a particular transformer on a run, I can just comment out one function call and it won't run.
 
-The shape of a transform function is declared with the IR it operated on in ir.d.ts. An Ir1Transformer takes in the IR and the TypeChecker from the project to do its operations. The TypeChecker comes in a context object wrapper. I did that in case I need to pass more context to certain transformers in the future.
+The shape of a transform function is declared with the IR it operated on in ir.d.ts. An Ir1Transformer takes in the IR and a context object wrapper to do its operations. I did that in case I need to pass more context to certain transformers in the future.
+
+The implementations of transforms live in the `transformers/` directory. They all export default their transformer function for `transforms.ts` to call.
 
 Transformers are expected to side effect the IR as their output. As such, they do not have a return value, and so if they fail, they're expected to log an error and exit early. The program will move on, so there is a risk that a failed transformer will leave the IR in a state that will cause other parts of the program to break.
 
 Things that will happen in transform passes on IR1:
 
-- Semantic qualification
+- Reference normalization
   - This will probably be its own section eventually but the idea is that I'll try to get all the references inside the types to look the same.
   - Currently there's some inconsistency, so I'm thinking I'll have two rules
     1. Any references within chrome types but outside the current namespace should refer to the fully qualified name.
@@ -106,8 +108,20 @@ Transformers here will behave very similar as they did as the IR1 transformers. 
 
 Not sure exactly what to do here but generally clean up around the file.
 
-- Resolve dependencies between files?
+- Normalize namespace headers
+  - The namespaces come in from the compile step looking like `export namespace tabs`
+  - Turn that into `declare namespace chrome.tabs`
+- Rename debugger namespace
+  - We had to do some funky stuff since debugger is also keyword
+  - `declare namespace chrome.debugger` doesn't have any issues though so rewrite the name
+- Write type helpers
+  - Put SetRequired in notifications and SetPartial in webRequest
+- Fulfill namespace dependencies
+  - The dependency analysis transform in IR1 already wrote down all the namespaces this one references
+  - This step just fulfills those dependencies by writing triple slash directives at the start
+  - Nit: make it alphabetical by lightlyQualified?
 - Create the index.d.ts referencing all the other files (last step)
+  - All the file should really do is import everything (triple slashes again) and then declare the globals
 
 ### Emit out
 

@@ -1,4 +1,4 @@
-import { type Node, type Project, type TypeChecker } from "ts-morph";
+import { type Node, type Project } from "ts-morph";
 import type {
   Ir1,
   Ir1MonofileNamespace,
@@ -6,41 +6,44 @@ import type {
   Ir2Dependency,
   Ir2File,
 } from "./ir";
-import { debug, info, trace } from "./utils/debug";
+import { info, trace } from "./utils/debug";
 import { getNewFilePath } from "./emitter";
 import { relative as pathRelative } from "node:path";
 import { outDirPath } from "./utils/constants";
 
-export function compileToIr2(
-  ir1: Ir1,
-  context: { project: Project; typeChecker: TypeChecker },
-): Ir2 | undefined {
+export function compileToIr2(ir1: Ir1, project: Project): Ir2 | undefined {
   const fileList: Ir2File[] = [];
+  const filesByLightlyQualifiedName: Record<string, Ir2File> = {};
+
   info("Starting compile");
 
-  for (const ir1Namespace of ir1) {
-    const irFileNode = compileIndividualNamespace(ir1Namespace, context);
+  for (const ir1Namespace of ir1.namespaceList) {
+    const irFileNode = compileIndividualNamespace(ir1Namespace, project);
     if (!irFileNode) {
       // Info since the main function will fatal & exit
       info(`Compilation of ${ir1Namespace.name.fullyQualifiedName} failed`);
       return undefined;
     }
+
     fileList.push(irFileNode);
+    filesByLightlyQualifiedName[irFileNode.name.lightlyQualifiedName] =
+      irFileNode;
   }
 
-  return { fileList };
+  return { fileList, filesByLightlyQualifiedName };
 }
 
 function compileIndividualNamespace(
   namespace: Ir1MonofileNamespace,
-  { project, typeChecker }: { project: Project; typeChecker: TypeChecker },
+  project: Project,
 ): Ir2File | undefined {
   const outFileLocation = getNewFilePath(namespace.name);
 
   // We'll just create it empty for right now
-  const newSourceFile = project.createSourceFile(outFileLocation, "");
-
-  newSourceFile.addStatements(namespace.declarationNode.getFullText());
+  const newSourceFile = project.createSourceFile(
+    outFileLocation,
+    namespace.declarationNode.getFullText(),
+  );
 
   const dependencyList = namespace.dependsOn.map<Ir2Dependency>((dep) => ({
     name: dep,

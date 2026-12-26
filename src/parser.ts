@@ -17,7 +17,9 @@ export function parseToIr1(
 
   // The namespaces we're looking for (e.x. tabs) are children of this node
   info("Found the chrome namespace, starting loop through child nodes");
-  const irList: Ir1 = [];
+  const namespaceList: Ir1MonofileNamespace[] = [];
+  const namespaceByLightlyQualifiedName: Record<string, Ir1MonofileNamespace> =
+    {};
 
   chromeNamespaceBodyNode.forEachChild((node) => {
     if (!Node.isModuleDeclaration(node)) return;
@@ -28,13 +30,16 @@ export function parseToIr1(
       trace(
         `Created IR namespace node for ${namespaceNode.name.fullyQualifiedName}`,
       );
-      irList.push(namespaceNode);
+
+      namespaceList.push(namespaceNode);
+      namespaceByLightlyQualifiedName[namespaceNode.name.lightlyQualifiedName] =
+        namespaceNode;
     }
   });
 
-  info(`Done creating IR1, made ${irList.length} namespaces`);
+  info(`Done creating IR1, made ${namespaceList.length} namespaces`);
 
-  return irList;
+  return { namespaceList, namespaceByLightlyQualifiedName };
 }
 
 function buildIrNamespaceNodeFromSource(

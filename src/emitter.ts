@@ -1,7 +1,7 @@
 import { join as pathJoin } from "node:path";
 import type { Ir2, Ir2File, NamespaceName } from "./ir";
 import { outDirPath } from "./utils/constants";
-import { error, info } from "./utils/debug";
+import { error, info, warn } from "./utils/debug";
 
 /** @return A success boolean */
 export function emitFromIr2(ir2: Ir2): boolean {
@@ -39,11 +39,15 @@ export function getNewFilePath(namespaceName: NamespaceName): string {
       relativePath += part + "/";
     }
   }
-  // TODO
+
   return pathJoin(outDirPath, relativePath);
 }
 
 function emitFile(file: Ir2File): boolean {
+  if (file.dependsOn.some((dep) => !dep.fulfilled)) {
+    warn(`Found unfulfilled deps in ${file.name.fullyQualifiedName}`);
+  }
+
   // TODO bring in dprint or prettier?
   try {
     file.sourceFile.formatText();
